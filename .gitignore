@@ -1,0 +1,6 @@
+# Build products: 512 MB of fits, reproducible from the pipeline counts via the
+# Makefile. `make verify` byte-compares them against the shipped callset.
+results/
+
+# Derived from the Twist order by `make`; 7.2 MB, regenerated not authored.
+data/frozen/

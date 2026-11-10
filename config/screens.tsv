@@ -1,0 +1,4 @@
+run	data_dir	longdata	prefix	reproduces_shipped
+screen_121725	data/121725_BE	CBE_longdata.qs	CBE	yes
+screen_042326	data/042326_BE	CBE_longdata.qs	CBE	yes
+glu_afterGAL	data/081626_BE	CBE_GLUafterGAL_long.qs	CBE_GLUafterGAL	no
