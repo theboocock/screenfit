@@ -91,6 +91,16 @@ fit_one <- function(dt) {
                 statistic = NA_real_, p.value = NA_real_, dispersion = NA_real_,
                 nbarcodes = nbarcodes, totalCounts = totalCounts, converged = FALSE))
   }
+  ## Complete dropout: no counts after the first timepoint means the Poisson slope has
+  ## no finite MLE. fixest 0.13 stops at its iteration cap, warns that it "fixed" the
+  ## VCOV, and returns ~ -0.45/h with p = 0 -- an artefact. The shipped fit (Sep 2026,
+  ## from code not in any repo) left these NA / not converged; this rule reproduces
+  ## that set exactly: 14 guides. Same rule as scripts/refit.R.
+  if (sum(dt$value[dt$t > min(dt$t)], na.rm = TRUE) == 0) {
+    return(list(gRNA = guide_id, estimate = NA_real_, std.error = NA_real_,
+                statistic = NA_real_, p.value = NA_real_, dispersion = NA_real_,
+                nbarcodes = nbarcodes, totalCounts = totalCounts, converged = FALSE))
+  }
   tryCatch({
     fm <- fixest::fepois(value ~ t, data = dt, offset = dt$off)
     cf <- coef(fm)

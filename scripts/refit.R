@@ -119,6 +119,18 @@ fit_one <- function(d) {
                       n_timepoints = n_tp, error = "too few timepoints"))
   }
 
+  ## Complete dropout: no counts after the first timepoint means the Poisson slope has
+  ## no finite MLE (it runs to -Inf). fixest stops at its iteration cap and reports a
+  ## slope anyway, so refuse it here. Same rule as scripts/glu_fit.R. No guide in
+  ## either CBE screen meets it (shipped minimum slope -0.124/h), so those outputs are
+  ## unchanged; in the GLU arm it is exactly the 14 guides the shipped fit left NA.
+  if (sum(dt$value[dt$t > min(dt$t)], na.rm = TRUE) == 0) {
+    return(data.table(guide = guide_id, estimate = NA_real_, std.error = NA_real_,
+                      statistic = NA_real_, p.value = NA_real_, dispersion = NA_real_,
+                      nbarcodes = nbarcodes, totalCounts = totalCounts,
+                      n_timepoints = n_tp, error = "no counts after t0"))
+  }
+
   tryCatch({
     fm <- fixest::fepois(value ~ t, data = dt, offset = dt$off)
     cf <- coef(fm)
