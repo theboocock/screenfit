@@ -2,7 +2,8 @@
 #
 #   make screen_121725     size factors + refit for the first CBE screen
 #   make screen_042326     the second
-#   make glu               the GLUafterGAL condition arm
+#   make glu               the GLUafterGAL condition arm (shipped, promiscuity-filtered)
+#   make glu_unfiltered    the same arm from the raw count table -- what ms_final5 uses
 #   make meta              inverse-variance meta of the two CBE screens
 #   make longdata          tally -> longdata for both CBE screens and the GLU arm (results/)
 #   make verify-longdata   identical() against the shipped longdata
@@ -26,7 +27,7 @@ TWIST     := $(DATA_ROOT)/data/twist_order_oct18.tsv
 SHIPPED_121725 := $(DATA_ROOT)/results/01_preprocessing/121725_BE/robust_poisson_refit/CBE_robust_poisson_rguides_only_refits.csv
 SHIPPED_042326 := $(DATA_ROOT)/results/01_preprocessing/042326_BE/robust_poisson_refit/CBE_robust_poisson_rguides_only_refits.csv
 
-.PHONY: all longdata longdata_121725 longdata_042326 longdata_glu verify-longdata screen_121725 screen_042326 glu meta verify clean check-inputs
+.PHONY: all longdata longdata_121725 longdata_042326 longdata_glu longdata_glu_unfiltered glu_unfiltered verify-longdata screen_121725 screen_042326 glu meta verify clean check-inputs
 
 all: screen_121725 screen_042326 glu meta
 
@@ -96,6 +97,14 @@ longdata_glu:
 	    --out results/glu_afterGAL/CBE_GLUafterGAL_long.qs \
 	    --samples $(GLU_SAMPLES) --times 0,48,72,96 --offset-guides "$(RGUIDES)" --flat
 longdata: longdata_121725 longdata_042326 longdata_glu
+# The same arm from the RAW count table: no library whitelist, no promiscuity filter,
+# i.e. processed like the two CBE screens. This is the fit ms_final5 uses (since
+# 2026-11-11; see baseeditor/reports/glucose_promiscuity_2026-11-10/).
+longdata_glu_unfiltered:
+	$(R) scripts/longdata.R --count-table "$(DATA_ROOT)/data/081626_BE/CBE.umiCountTable.qs" \
+	    --out results/glu_afterGAL_unfiltered/CBE_GLUafterGAL_long.qs \
+	    --samples $(GLU_SAMPLES) --times 0,48,72,96 --offset-guides "$(RGUIDES)" --flat
+
 # identical() against the shipped longdata the shipped refits were fit on
 verify-longdata:
 	@for s in 121725 042326; do \
@@ -124,6 +133,15 @@ glu:
 	    --long     "$(GLU_LONG)" \
 	    --nthreads $(NTHREADS) \
 	    --out      results/glu_afterGAL/CBE_GLUafterGAL_refit.csv
+
+# The unfiltered GLU arm. Copy the CSV to $(DATA_ROOT)/data/081626_BE/
+# CBE_GLUafterGAL_unfiltered_RP.csv for ms_final5's freeze/09_glucose_arm.R.
+glu_unfiltered: longdata_glu_unfiltered
+	@mkdir -p results/glu_afterGAL_unfiltered
+	$(R) scripts/glu_fit.R \
+	    --long     "$(CURDIR)/results/glu_afterGAL_unfiltered/CBE_GLUafterGAL_long.qs" \
+	    --nthreads $(NTHREADS) \
+	    --out      results/glu_afterGAL_unfiltered/CBE_GLUafterGAL_refit.csv
 
 meta: $(UNIVERSE)
 	$(R) scripts/meta.R \
