@@ -4,7 +4,9 @@
 #   make screen_042326     the second
 #   make glu               the GLUafterGAL condition arm
 #   make meta              inverse-variance meta of the two CBE screens
-#   make all               all of the above, in order
+#   make longdata          tally -> longdata for both CBE screens and the GLU arm (results/)
+#   make verify-longdata   identical() against the shipped longdata
+#   make all               the two screens, glu and meta, in order (not longdata)
 #   make verify            byte-compare the two CBE refits against the shipped files
 #   make clean             remove results/ (does not touch the pipeline repo)
 #
@@ -24,7 +26,7 @@ TWIST     := $(DATA_ROOT)/data/twist_order_oct18.tsv
 SHIPPED_121725 := $(DATA_ROOT)/results/01_preprocessing/121725_BE/robust_poisson_refit/CBE_robust_poisson_rguides_only_refits.csv
 SHIPPED_042326 := $(DATA_ROOT)/results/01_preprocessing/042326_BE/robust_poisson_refit/CBE_robust_poisson_rguides_only_refits.csv
 
-.PHONY: all screen_121725 screen_042326 glu meta verify clean check-inputs
+.PHONY: all longdata longdata_121725 longdata_042326 longdata_glu verify-longdata screen_121725 screen_042326 glu meta verify clean check-inputs
 
 all: screen_121725 screen_042326 glu meta
 
@@ -42,7 +44,7 @@ $(UNIVERSE): $(TWIST)
 	@echo "guide universe: $$(wc -l < $@) designed guides"
 
 # ---- one screen = size factors, then refit ----------------------------------
-# $(1) run id  $(2) data subdir  $(3) longdata file  $(4) output prefix  $(5) existing fit
+# $(1) run id  $(2) data subdir  $(3) longdata path  $(4) output prefix  $(5) existing fit
 #
 # $(5) is only the guide list for the 100-guide offset-comparison diagnostic that
 # size_factors.R runs after writing the table. It does not enter the refit. It is
@@ -50,7 +52,7 @@ $(UNIVERSE): $(TWIST)
 define RUN_SCREEN
 	@mkdir -p results/$(1)
 	$(R) scripts/size_factors.R \
-	    --longdata   "$(DATA_ROOT)/$(2)/$(3)" \
+	    --longdata   "$(3)" \
 	    --fit        "$(DATA_ROOT)/$(2)/$(5)" \
 	    --result-dir "$(CURDIR)/results/$(1)" \
 	    --prefix     "$(4)" \
@@ -58,7 +60,7 @@ define RUN_SCREEN
 	    --nthreads   $(NTHREADS) \
 	    --rguides    "$(RGUIDES)"
 	$(R) scripts/refit.R \
-	    --longdata      "$(DATA_ROOT)/$(2)/$(3)" \
+	    --longdata      "$(3)" \
 	    --size-factors  "$(CURDIR)/results/$(1)/$(4)_count_normalization_size_factors.csv" \
 	    --out-dir       "$(CURDIR)/results/$(1)" \
 	    --out-name      "$(4)_robust_poisson_rguides_only_refits.csv" \
@@ -69,11 +71,47 @@ define RUN_SCREEN
 	    --fdr           0.05
 endef
 
+# ---- tally -> longdata ------------------------------------------------------
+# The step above the refit: screenprep's merged tally reshaped to one table per guide,
+# with the min30min3 filters (scripts/longdata.R). Written under results/. The refits
+# read the SHIPPED longdata unless LONGDATA_FROM=results, which runs the chain
+# tally -> longdata -> refit inside this repo. 121725 ran the older version of the
+# filter function -- see the header of scripts/longdata.R.
+LONGDATA_FROM ?= shipped
+ld = $(if $(filter results,$(LONGDATA_FROM)),$(CURDIR)/results/screen_$(1)/CBE_longdata.qs,$(DATA_ROOT)/data/$(1)_BE/CBE_longdata.qs)
+GLU_LONG = $(if $(filter results,$(LONGDATA_FROM)),$(CURDIR)/results/glu_afterGAL/CBE_GLUafterGAL_long.qs,$(DATA_ROOT)/data/081626_BE/CBE_GLUafterGAL_long.qs)
+
+longdata_121725:
+	$(R) scripts/longdata.R --tally "$(DATA_ROOT)/data/121725_BE/CBE.tally.qs" \
+	    --out results/screen_121725/CBE_longdata.qs --off-before-barcode-filter
+longdata_042326:
+	$(R) scripts/longdata.R --tally "$(DATA_ROOT)/data/042326_BE/CBE.tally.qs" \
+	    --out results/screen_042326/CBE_longdata.qs
+# The GLU arm: same filters, from the batch's promiscuity-filtered count table, four
+# of its samples with the 48 h galactose sample as t0, offsets from the rguides only,
+# written flat because glu_fit.R reads it that way. See scripts/longdata.R.
+GLU_SAMPLES := Amp39_S1,Amp45_S6,Amp47_S7,Amp50_S10
+longdata_glu:
+	$(R) scripts/longdata.R --count-table "$(DATA_ROOT)/data/081626_BE/CBE.filtered.umiCountTable.qs" \
+	    --out results/glu_afterGAL/CBE_GLUafterGAL_long.qs \
+	    --samples $(GLU_SAMPLES) --times 0,48,72,96 --offset-guides "$(RGUIDES)" --flat
+longdata: longdata_121725 longdata_042326 longdata_glu
+# identical() against the shipped longdata the shipped refits were fit on
+verify-longdata:
+	@for s in 121725 042326; do \
+	  mine="results/screen_$$s/CBE_longdata.qs"; theirs="$(DATA_ROOT)/data/$${s}_BE/CBE_longdata.qs"; \
+	  if [ ! -f "$$mine" ]; then echo "longdata_$$s: not built yet"; continue; fi; \
+	  $(R) -e 'a<-qs::qread("'"$$mine"'");b<-qs::qread("'"$$theirs"'");cat("longdata_'"$$s"': ",if(identical(a,b))"IDENTICAL to shipped" else "DIFFERS from shipped","\n",sep="")'; \
+	done
+	@mine=results/glu_afterGAL/CBE_GLUafterGAL_long.qs; theirs="$(DATA_ROOT)/data/081626_BE/CBE_GLUafterGAL_long.qs"; \
+	if [ ! -f "$$mine" ]; then echo "longdata_glu: not built yet"; else \
+	  $(R) -e 'rq<-function(p) tryCatch(qs2::qs_read(p),error=function(e) qs::qread(p));a<-rq("'"$$mine"'");b<-rq("'"$$theirs"'");cat("longdata_glu: ",if(isTRUE(all.equal(a,b,check.attributes=FALSE)))"IDENTICAL to shipped (content; the shipped attributes are not rebuilt)" else "DIFFERS from shipped","\n",sep="")'; fi
+
 screen_121725: check-inputs
-	$(call RUN_SCREEN,screen_121725,data/121725_BE,CBE_longdata.qs,CBE,CBE_min30min3RP.qs)
+	$(call RUN_SCREEN,screen_121725,data/121725_BE,$(call ld,121725),CBE,CBE_min30min3RP.qs)
 
 screen_042326: check-inputs
-	$(call RUN_SCREEN,screen_042326,data/042326_BE,CBE_longdata.qs,CBE,CBE_min30min3RP.qs)
+	$(call RUN_SCREEN,screen_042326,data/042326_BE,$(call ld,042326),CBE,CBE_min30min3RP.qs)
 
 # The GLU arm takes a different path, and not for a stylistic reason: its long table
 # is one flat data.table carrying its own `off` column, not a list of per-guide
@@ -83,6 +121,7 @@ screen_042326: check-inputs
 glu:
 	@mkdir -p results/glu_afterGAL
 	$(R) scripts/glu_fit.R \
+	    --long     "$(GLU_LONG)" \
 	    --nthreads $(NTHREADS) \
 	    --out      results/glu_afterGAL/CBE_GLUafterGAL_refit.csv
 
