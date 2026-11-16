@@ -27,7 +27,7 @@ TWIST     := $(DATA_ROOT)/data/twist_order_oct18.tsv
 SHIPPED_121725 := $(DATA_ROOT)/results/01_preprocessing/121725_BE/robust_poisson_refit/CBE_robust_poisson_rguides_only_refits.csv
 SHIPPED_042326 := $(DATA_ROOT)/results/01_preprocessing/042326_BE/robust_poisson_refit/CBE_robust_poisson_rguides_only_refits.csv
 
-.PHONY: all longdata longdata_121725 longdata_042326 longdata_glu longdata_glu_unfiltered glu_unfiltered verify-longdata screen_121725 screen_042326 glu meta verify clean check-inputs
+.PHONY: all rguides longdata longdata_121725 longdata_042326 longdata_glu longdata_glu_unfiltered glu_unfiltered verify-longdata screen_121725 screen_042326 glu meta verify clean check-inputs
 
 all: screen_121725 screen_042326 glu meta
 
@@ -37,6 +37,17 @@ check-inputs:
 	@test -f "$(RGUIDES)" || { echo "MISSING rguide whitelist: $(RGUIDES)"; echo "  rebuild with analysis/01_preprocessing/robust_poisson_refit/shared/01_export_neutral_guides.R in the pipeline repo"; exit 1; }
 	@test -f "$(TWIST)"   || { echo "MISSING twist order: $(TWIST)"; exit 1; }
 	@echo "inputs present; rguides: $$(( $$(wc -l < "$(RGUIDES)") - 1 )) controls"
+
+# ---- the rguide whitelist ----------------------------------------------------
+# The candidate controls (a design fact, shipped in yeastedit) that got an estimate.
+# Same 980 guides as $(RGUIDES); see the header of scripts/rguides.R. build/02_callset.R
+# in base_editor_manifest reads this file.
+rguides:
+	@mkdir -p results
+	$(R) scripts/rguides.R \
+	    --candidates ../yeastedit/inst/extdata/rguide_names.txt \
+	    --fit        "$(DATA_ROOT)/data/121725_BE/CBE_min30min3RP.qs" \
+	    --out        results/rguides_only.csv
 
 # ---- the designed library, for the meta's guide filter ----------------------
 $(UNIVERSE): $(TWIST)
