@@ -92,10 +92,27 @@ if (length(sample_cols) != length(times))
 t <- setNames(times, sample_cols)
 message("Samples -> t: ", paste(sprintf("%s=%g", names(t), t), collapse = ", "))
 
+## Keep only the id columns and the samples in use, before anything is copied. Nothing
+## below reads another column, so the output is unchanged; but the GLU arm uses 4 of
+## the 081626 table's 14 samples, and copying all 14 twice (as.data.frame, then the
+## row subset) took that step past 100 GB.
+## In place: setDT and := NULL copy nothing.
+setDT(umi)
+drop_cols <- setdiff(colnames(umi), c(colnames(umi)[1:2], sample_cols))
+if (length(drop_cols)) umi[, (drop_cols) := NULL]
+gc()
+
 ## makeLongData: drop barcodes at or above max_bc_umis total UMIs.
-tot <- rowSums(as.data.frame(umi)[, names(t), drop = FALSE], na.rm = TRUE)
+tot <- umi[, rowSums(.SD, na.rm = TRUE), .SDcols = names(t)]
 message("# barcodes >= ", max_bc_umis, ": ", sum(tot > max_bc_umis))
-DT <- as.data.table(umi[which(tot < max_bc_umis), ])
+## Rows that are zero in every sample in use are dropped here too: their pair total is
+## 0, so the min_barcode filter below would drop them anyway, and they add nothing to
+## any guide total. Done before the melt, which would otherwise make len(samples)
+## copies of them. Output unchanged; only valid while min_barcode > 0.
+keep <- tot < max_bc_umis
+if (min_barcode > 0) keep <- keep & tot > 0
+DT <- umi[which(keep)]
+rm(umi, tot, keep); gc()
 
 ## formatAndFilterforMixedModel_fast2
 id1 <- names(DT)[1]
