@@ -27,7 +27,7 @@ TWIST     := $(DATA_ROOT)/data/twist_order_oct18.tsv
 SHIPPED_121725 := $(DATA_ROOT)/results/01_preprocessing/121725_BE/robust_poisson_refit/CBE_robust_poisson_rguides_only_refits.csv
 SHIPPED_042326 := $(DATA_ROOT)/results/01_preprocessing/042326_BE/robust_poisson_refit/CBE_robust_poisson_rguides_only_refits.csv
 
-.PHONY: all rguides longdata longdata_121725 longdata_042326 longdata_glu longdata_glu_unfiltered glu_unfiltered verify-longdata screen_121725 screen_042326 glu meta verify clean check-inputs
+.PHONY: all rguides longdata_depletion depletion longdata longdata_121725 longdata_042326 longdata_glu longdata_glu_unfiltered glu_unfiltered verify-longdata screen_121725 screen_042326 glu meta verify clean check-inputs
 
 all: screen_121725 screen_042326 glu meta
 
@@ -115,6 +115,21 @@ longdata_glu_unfiltered:
 	$(R) scripts/longdata.R --count-table "$(DATA_ROOT)/data/081626_BE/CBE.umiCountTable.qs" \
 	    --out results/glu_afterGAL_unfiltered/CBE_GLUafterGAL_long.qs \
 	    --samples $(GLU_SAMPLES) --times 0,48,72,96 --offset-guides "$(RGUIDES)" --flat
+
+# The Cas9 guide-depletion screen (121725's third experiment): t = 0, 72, 96, the
+# 121725 version of the filter, offsets over all guides. identical() to the shipped
+# guide_depletion_longdata.qs. Then Josh's doModels(model.type='RP'), ported
+# unchanged -- see the header of scripts/depletion_fit.R for why it is not refit.R.
+longdata_depletion:
+	$(R) scripts/longdata.R --tally "$(DATA_ROOT)/data/121725_BE/guide_depletion.tally.qs" \
+	    --out results/depletion/guide_depletion_longdata.qs --times 0,72,96 --off-before-barcode-filter
+depletion: longdata_depletion
+	$(R) scripts/depletion_fit.R \
+	    --longdata "$(CURDIR)/results/depletion/guide_depletion_longdata.qs" \
+	    --array    "$(DATA_ROOT)/data/arrays/BE_array_101624.qs" \
+	    --rguides  "$(DATA_ROOT)/data/arrays/base_editor_random_feb9.RDS" \
+	    --nthreads $(NTHREADS) \
+	    --out      results/depletion/guide_depletion_guide_statistic.csv
 
 # identical() against the shipped longdata the shipped refits were fit on
 verify-longdata:
