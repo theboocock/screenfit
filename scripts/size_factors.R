@@ -23,7 +23,7 @@ if (has_flag('--help') || has_flag('-h')) {
         '  Rscript --vanilla analysis/01_preprocessing/abe_count_normalization_diagnostics.R [options]\n\n',
         'Options:\n',
         '  --longdata P       ABE longdata qs path [default: data/121725_BE/ABE_longdata.qs]\n',
-        '  --fit P            Existing ABE fit qs path [default: data/121725_BE/ABE_min30min3RP.qs]\n',
+        '  --fit P            Existing fit qs path; only for the offset-comparison diagnostic, skipped without it\n',
         '  --result-dir P     Output directory [default: results/01_preprocessing/121725_BE]\n',
         '  --max-guides N     Sampled guides to refit; use Inf for all [default: 5000]\n',
         '  --nthreads N       Forked parallel workers for refits [default: 1]\n',
@@ -63,7 +63,11 @@ read_qs_any <- function(path) {
 }
 
 longdata_path <- normalize_project_path(arg_value('--longdata', 'data/121725_BE/ABE_longdata.qs'))
-fit_path <- normalize_project_path(arg_value('--fit', 'data/121725_BE/ABE_min30min3RP.qs'))
+## --fit only selects guides for the offset-comparison diagnostic below (refits.csv,
+## summary.csv), which the screen's refit does not read. Without it the script stops
+## after the size-factor table, which is what the build runs (2026-11-17).
+fit_arg <- arg_value('--fit', '')
+fit_path <- if (nzchar(fit_arg)) normalize_project_path(fit_arg) else ''
 result_dir <- normalize_project_path(arg_value('--result-dir', 'results/01_preprocessing/121725_BE'))
 max_guides_arg <- arg_value('--max-guides', '5000')
 max_guides <- if (tolower(max_guides_arg) == 'inf') Inf else as.integer(max_guides_arg)
@@ -244,6 +248,11 @@ offset_csv <- file.path(result_dir, paste0(prefix, '_count_normalization_size_fa
 fwrite(offset_table, offset_csv)
 message('Wrote ', offset_csv)
 print(offset_table)
+
+if (!nzchar(fit_path)) {
+    message('No --fit: offset-comparison diagnostic skipped.')
+    quit(save = 'no', status = 0)
+}
 
 fit_existing <- as.data.table(read_qs_any(fit_path)[[1]])
 names(fit_existing)[names(fit_existing) %in% c('gRNA', 'guide')] <- 'guide'

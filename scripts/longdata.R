@@ -74,6 +74,7 @@ read_qs_any <- function(p) tryCatch(qs2::qs_read(p, nthreads = nthreads),
 if (!is.null(TALLY)) {
   message("Reading tally: ", TALLY)
   umi <- read_qs_any(TALLY)$UMIs
+  invisible(gc())   # the rest of the tally list (reads, barcodes) is garbage now
 } else {
   message("Reading count table: ", CTAB)
   umi <- read_qs_any(CTAB)
