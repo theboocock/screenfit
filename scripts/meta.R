@@ -139,7 +139,7 @@ df[, `:=`(
 df[, label_deleterious := !is.na(FDR) & FDR < 0.05 & !is.na(estimate) & estimate < 0]
 df[, label_enriched    := !is.na(FDR) & FDR < 0.05 & !is.na(estimate) & estimate > 0]
 
-## WRITE BOTH, AND NOT FOR CONVENIENCE. data.table::fwrite emits 15 significant
+## Write both, and not for convenience. data.table::fwrite emits 15 significant
 ## digits and has no `digits` argument (1.18.4), so a double does not survive the
 ## round trip: 1/3 is written 0.333333333333333 and reads back 3.3e-16 away. That
 ## is large enough to be mistaken for a disagreement with the pipeline, and it was

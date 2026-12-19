@@ -1,13 +1,13 @@
 #!/usr/bin/env Rscript
 ## The GLUafterGAL arm: per-guide robust Poisson with HC3, from the shipped long table.
 ##
-## WHY THIS IS NOT scripts/refit.R. That script expects longdata as a LIST of
+## Why this is not scripts/refit.R. That script expects longdata as a list of
 ## per-guide data.tables and computes offsets from a size-factor CSV. The GLU arm
 ## ships differently: data/081626_BE/CBE_GLUafterGAL_long.qs is one flat
 ## data.table, 26,983,136 rows by 6 columns (gRNA, barcode, name, value, t, off),
 ## and it already carries its offsets in `off`.
 ##
-## THE OFFSETS ARE ALREADY RGUIDE-ANCHORED. exp(off) equals the sum of the 980
+## The offsets are already rguide-anchored. exp(off) equals the sum of the 980
 ## non-targeting controls within this arm's own four samples, to the integer:
 ##
 ##     Amp39_S1   t=0    off 12.01802   exp(off) 165714 = rguide sum 165714
@@ -19,17 +19,17 @@
 ## own samples. There is no size-factor step to re-run, and re-deriving one would
 ## only risk disagreeing with what is baked in.
 ##
-## THE t0 IS A GALACTOSE SAMPLE. Amp39_S1 at t=0 is CBE_48gal, the same physical
+## The t0 is a galactose sample. Amp39_S1 at t=0 is CBE_48gal, the same physical
 ## sample that sits at t=48 in the GALonly arm. The baseline therefore already
 ## contains 48 h of editing and 48 h of depletion. That is a property of the
 ## experiment, not of this script, and it is preserved exactly by using the
 ## shipped table.
 ##
-## NO FILTERING. 351,932 guides in the long table, 351,932 rows in the shipped fit
+## No filtering. 351,932 guides in the long table, 351,932 rows in the shipped fit
 ## data/081626_BE/CBE_GLU_afterGAL_min30min3fRP.qs. Nothing is dropped between the
 ## two despite the min30min3 in that filename.
 ##
-## WHAT IS NOT REPRODUCED. The shipped fit carries Geff and top.share, barcode
+## What is not reproduced. The shipped fit carries Geff and top.share, barcode
 ## diversity metrics whose defining code is not present anywhere in the repo. They
 ## are two of the columns ms_final5/freeze/09_glucose_arm.R lists as never read, so
 ## they are omitted rather than guessed at. Everything the manuscript consumes

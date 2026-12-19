@@ -11,11 +11,11 @@
 ## are total counts), so there is no loop. A .qs --out writes Josh's object,
 ## list(mm_quasi_pois = <table>), with no onArray column; a .csv --out writes the table.
 ##
-## WHAT THE DEPLETION FIT FEEDS. good_guide = statistic < -3 is the training label of the guide-
-## efficiency model (yeastedit) and a column of the callset join; the full table is
-## frozen by ms_final5 as guide_depletion.qs and read by 03_yeast_grna_model.
+## What the depletion fit feeds. good_guide = statistic < -3 is the training label of
+## the guide-efficiency model (yeastedit) and a column of the callset join; the full
+## table is frozen by ms_final5 as guide_depletion.qs and read by 03_yeast_grna_model.
 ##
-## A PORT, NOT A REWRITE. Until 2026-11-16 the depletion fit existed only in Josh Bloom's
+## A port, not a rewrite. The depletion fit comes from Josh Bloom's
 ## ampliconParser projects/121725_BE/121825_modeling.R (commit 2c1098f, lines 350-368):
 ##
 ##     longdata = makeLongData(tallies$UMIs, count.barcode.filter=2^30,
@@ -27,7 +27,7 @@
 ## The longdata step is scripts/longdata.R (make longdata_depletion; identical() to the
 ## shipped guide_depletion_longdata.qs). This script is doModels + fitRPModel, kept
 ## exactly, including where they differ from scripts/refit.R and glu_fit.R:
-##   - NO dropout rule. A guide with no counts after t0 gets fixest's large negative
+##   - No dropout rule. A guide with no counts after t0 gets fixest's large negative
 ##     artefact, so statistic << -3 and good_guide = TRUE -- the right call in a
 ##     depletion screen, where vanishing is what an efficient guide does.
 ##   - no minimum number of timepoints;
@@ -35,8 +35,8 @@
 ##   - the output is broom::tidy(fit, vcov = "HC3")[2, ] plus dispersion, nbarcodes,
 ##     totalCounts, gRNA, then FDR (BH over all rows) and onArray.
 ##
-## onArray (depletion only; --array and --rguides): CBE c.edits + nc.edits guides of the array, plus the random guides --
-## Josh's `guides`, from the same two files.
+## onArray (depletion only; --array and --rguides): the CBE c.edits and nc.edits guides
+## of the array, plus the random guides -- Josh's `guides`, from the same two files.
 ##
 ## Usage:
 ##   Rscript --vanilla scripts/rp_fit.R --longdata L.qs --array BE_array_101624.qs \

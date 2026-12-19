@@ -5,7 +5,7 @@
 ## table per guide -- gRNA, barcode, name (sample), value (UMIs), t, off.
 ##
 ## This is the "min30min3" in the shipped fit's name, and it lives here rather than
-## in screenprep because it decides WHICH guides are fit:
+## in screenprep because it decides which guides are fit:
 ##   - a guide needs >= 30 UMIs summed over all its barcodes and samples   (--min-guide)
 ##   - a barcode needs >= 3 UMIs summed over samples                         (--min-barcode)
 ##   - a guide needs >= 2 barcodes surviving that
@@ -17,7 +17,7 @@
 ##   * --max-barcode-umis 2^30 drops barcodes at or above it; at 2^30 that is nothing,
 ##     but it is what was run, so the filter stays and is parameterised.
 ##
-##   * The two screens ran DIFFERENT versions of the filter function. 121725's script
+##   * The two screens ran different versions of the filter function. 121725's script
 ##     defined it once; 042326's defined it twice and the second won. They differ in
 ##     one place: whether the `off` column (log total UMIs per sample) is computed
 ##     before or after the >= 2-barcode filter. --off-before-barcode-filter reproduces
@@ -25,7 +25,7 @@
 ##     with the rguide offsets from size_factors.R -- but the file is what is verified,
 ##     so both behaviours are kept.
 ##
-## THE GLUCOSE ARM (081626, GLUafterGAL) goes through the same filters with three
+## The glucose arm (081626, GLUafterGAL) goes through the same filters with three
 ## differences, all reproduced by flags and verified identical to the shipped
 ## CBE_GLUafterGAL_long.qs (26,983,136 rows, offsets to the last digit):
 ##   --count-table   it starts from CBE.filtered.umiCountTable.qs, the batch's table

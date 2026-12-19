@@ -1,7 +1,7 @@
 #!/usr/bin/env Rscript
 ## Derive the non-targeting-control whitelist that anchors the size factors.
 ##
-## WHY THIS EXISTS. The whitelist the paper's callset was built on,
+## Why this exists. The whitelist the paper's callset was built on,
 ## results/01_preprocessing/rguides_only.csv, is produced by
 ## robust_poisson_refit/shared/01_export_neutral_guides.R, which opens with
 ## source("analysis/00_setup/load_data.R") -- the entire session build. So the
@@ -17,8 +17,8 @@
 ##   with an estimate in the rguides_only refit            980  == shipped whitelist
 ##   with an estimate in BOTH screens                      980  == shipped whitelist
 ##
-## NOT CIRCULAR, despite appearances. "Has an estimate" here is read from the
-## MODELLING-family fit (CBE_min30min3RP.qs), which normalises to filtered total
+## Not circular, despite appearances. "Has an estimate" here is read from the
+## modelling-family fit (CBE_min30min3RP.qs), which normalises to filtered total
 ## counts and needs no whitelist at all. The refit that does need one comes after.
 ## Reading it from the refit instead would be circular, and gives the same answer
 ## only because the two agree.

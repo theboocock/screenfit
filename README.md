@@ -4,7 +4,7 @@ The CBE count model: robust Poisson with HC3 sandwich standard errors, anchored
 to the non-targeting control guides. Every `estimate` and `std.error` the paper
 reports comes out of this.
 
-Four commands:
+Four runs, and a check:
 
 ```sh
 make screen_121725     # first CBE screen
@@ -14,6 +14,10 @@ make meta              # inverse-variance meta of the two CBE screens
 make all               # all four, in order
 make verify            # byte-compare the two CBE refits against the shipped files
 ```
+
+The Makefile carries more targets than these — the tally-to-longdata step, the
+rguide whitelist, the RP fit, the guide-depletion screen — and its header lists
+them all.
 
 Override `DATA_ROOT` to point at the pipeline repo somewhere else, and `NTHREADS`
 (default 16). Nothing is written outside `results/`.
@@ -187,11 +191,16 @@ both need the package session.
 
 ## Layout
 
-    Makefile              the four commands
+    Makefile              the commands
     config/screens.tsv    the three runs and their inputs
     config/screens_meta.tsv  which screens enter the meta
+    scripts/longdata.R       tally -> longdata, where the min30min3 filters live
+    scripts/rguides.R        the 980-control whitelist the offsets are built on
+    scripts/rp_fit.R         Josh's RP fit: depletion screen and CBE_min30min3RP
     scripts/size_factors.R   offsets, six methods (copied, root parameterised)
     scripts/refit.R          fepois + HC3 per guide (copied, root parameterised)
+    scripts/glu_fit.R        the GLU arm, which takes a different path (above)
+    scripts/verify_glu.R     that arm compared numerically to the shipped fit
     scripts/meta.R           inverse-variance meta (vendored, standalone)
     data/frozen/             guide universe extracted from the Twist order
     results/<run>/           size factors and refits, one directory per run

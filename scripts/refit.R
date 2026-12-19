@@ -4,10 +4,10 @@
 ## effective_barcodes >= min_effective. Uses pre-computed median_ratio_guide
 ## size factors rather than recomputing them.
 ##
-## Run from project root:
-##   Rscript --vanilla analysis/01_preprocessing/robust_poisson_refit/shared/02_summed_refit.R
-##   Rscript --vanilla analysis/01_preprocessing/robust_poisson_refit/shared/02_summed_refit.R \
-##     --min-effective 5 --nthreads 8
+## Run from the repository root; `make screen_121725` fills in the paths:
+##   Rscript --vanilla scripts/refit.R --longdata L.qs --size-factors SF.csv \
+##     --offset-method rguides_only --out-dir results/screen_121725 \
+##     --out-name CBE_robust_poisson_rguides_only_refits.csv --nthreads 8
 
 args <- commandArgs(trailingOnly = TRUE)
 arg_value <- function(flag, default = NULL) {
@@ -100,7 +100,7 @@ if (min_effective > 0) {
   message(sprintf("(Note: --min-effective=%.0f passed but ignored; QC filter disabled.)", min_effective))
 }
 
-## ---- 4. Fit function --------------------------------------------------------
+## ---- 3. Fit function --------------------------------------------------------
 
 fit_one <- function(d) {
   dt <- as.data.table(d)
@@ -161,7 +161,7 @@ fit_one <- function(d) {
   })
 }
 
-## ---- 5. Fit in chunks -------------------------------------------------------
+## ---- 4. Fit in chunks -------------------------------------------------------
 
 out_file <- file.path(OUT_DIR, OUT_NAME)
 if (file.exists(out_file)) file.remove(out_file)
@@ -174,14 +174,14 @@ for (i in seq_along(chunks)) {
   idx <- chunks[[i]]
   message(sprintf("Chunk %d / %d  (%d guides)", i, length(chunks), length(idx)))
   if (.Platform$OS.type == "unix" && nthreads > 1) {
-    ## mc.preschedule = TRUE, changed from FALSE on 2026-10-21. The original forked
-    ## once per guide, 353,268 forks per screen, and that is where ~8 hours of the
-    ## runtime went. Measured on 2,000 real 121725 guides through this same
-    ## fepois + HC3 path: identical(FALSE_result, TRUE_result) is TRUE, max
-    ## |d estimate| and max |d std.error| both exactly 0, 168.7s -> 7.7s (22x).
-    ## Safe by construction as well as by measurement: fit_one is pure, the fitter
-    ## contains no RNG, and the offsets are precomputed, so how guides are spread
-    ## across workers cannot reach the arithmetic.
+    ## mc.preschedule = TRUE, where the original used FALSE. FALSE forks once per
+    ## guide, 353,268 forks per screen, and that is where ~8 hours of the runtime
+    ## went. Measured on 2,000 real 121725 guides through this same fepois + HC3
+    ## path: identical(FALSE_result, TRUE_result) is TRUE, max |d estimate| and max
+    ## |d std.error| both exactly 0, 168.7s -> 7.7s (22x). Safe by construction as
+    ## well as by measurement: fit_one is pure, the fitter contains no RNG, and the
+    ## offsets are precomputed, so how guides are spread across workers cannot reach
+    ## the arithmetic.
     res <- rbindlist(parallel::mclapply(longdata[idx], fit_one,
                                         mc.cores = nthreads, mc.preschedule = TRUE),
                      fill = TRUE)
@@ -192,7 +192,7 @@ for (i in seq_along(chunks)) {
   rm(res); gc()
 }
 
-## ---- 6. FDR + summary -------------------------------------------------------
+## ---- 5. FDR + summary -------------------------------------------------------
 
 fits <- fread(out_file)
 fits[is.na(error), FDR := p.adjust(p.value, method = "fdr")]

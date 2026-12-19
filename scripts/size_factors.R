@@ -4,8 +4,7 @@
 ## current filtered total-count offsets against robust alternative size factors.
 ##
 ## Example:
-##   Rscript --vanilla analysis/01_preprocessing/abe_count_normalization_diagnostics.R \
-##     --max-guides 5000 --nthreads 4
+##   Rscript --vanilla scripts/size_factors.R --max-guides 5000 --nthreads 4
 
 PROJ_DIR <- Sys.getenv('SCREENFIT_DATA_ROOT', '/media/theboocock/Data/Dropbox/Postdoc/projects/baseeditor/2025_jan')
 
