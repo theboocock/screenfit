@@ -60,10 +60,20 @@ timepoint. The size factor is built from the non-targeting controls instead —
 Poisson offset.** The rguides target nothing, so their summed abundance tracks
 library size and sequencing depth and nothing else.
 
-The whitelist is written by `shared/01_export_neutral_guides.R` to
-`results/01_preprocessing/rguides_only.csv`. `rguide_df` and `randomer_guide_df`
-are **different control sets**; `randomers_only` is a distinct offset method and is
-not what the paper uses.
+`RGUIDES` defaults to the pipeline repository's copy of the whitelist,
+`$(DATA_ROOT)/results/01_preprocessing/rguides_only.csv`. To build it here instead:
+
+```sh
+make rguides FROM_RESULTS=1      # writes results/rguides_only.csv, and uses it
+```
+
+`scripts/rguides.R` takes the candidate names from
+`../yeastedit/inst/extdata/rguide_names.txt` and the RP fit, so building it needs
+the `yeastedit` checkout beside this one. `make verify` prints the control count it
+resolved before anything else runs.
+
+The rguides and the randomers are **different control sets**; `randomers_only` is a
+distinct offset method and is not what the paper uses.
 
 `scripts/size_factors.R` always builds `current_filtered_total`, and builds one
 further method per whitelist it is given. The Makefile passes `--rguides` only, so
@@ -105,7 +115,8 @@ four `081626_BE` arms, for which no modelling script exists.
 ## The meta
 
 `scripts/meta.R` is a fixed-effect inverse-variance combination of the two CBE
-screens, vendored from `R/load_experimental_data.R` with the arithmetic unchanged:
+screens, vendored from the pipeline repository's `R/load_experimental_data.R` with
+the arithmetic unchanged:
 
 ```
 w         = 1 / se^2
