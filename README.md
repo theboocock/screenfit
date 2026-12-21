@@ -83,7 +83,7 @@ The output also includes `dispersion`, calculated as the Pearson chi-squared
 statistic divided by the residual degrees of freedom. It is a diagnostic and
 does not enter the standard errors or hypothesis tests.
 
-## Normalisation
+## Normalization
 
 When many guides decline in abundance, the composition of the library changes
 over time. Normalising to total counts can then make depletion appear weaker.
