@@ -11,8 +11,17 @@ Only the two CBE screens enter the meta-analysis.
 
 ## Reproduce the results
 
-From the repository root, set `DATA_ROOT` to the pipeline repository and run
-the following commands.
+Start here if you have the pipeline data tree. The default build reads the
+long-format count tables listed in [config/screens.tsv](config/screens.tsv),
+the control list under `results/01_preprocessing/` and the original Twist
+order. Set `DATA_ROOT` to the directory containing both `data/` and `results/`.
+
+If you want the combined estimates or manuscript figures, the processed
+tables are available on [Zenodo](https://doi.org/10.5281/zenodo.24613840).
+The [manuscript README](https://github.com/theboocock/base_editor_ms_final5)
+explains how to use them.
+
+Run these commands from the screenfit checkout.
 
 ```sh
 export DATA_ROOT=/path/to/pipeline
@@ -21,7 +30,7 @@ make all
 make verify
 ```
 
-All outputs go under `results/`. Each CBE screen comprises 353,268 guides
+The fitted tables go under `results/`. Each CBE screen comprises 353,268 guides
 processed in 177 chunks. A screen typically takes less than an hour with
 16 threads.
 
@@ -40,9 +49,10 @@ the guide-depletion screen.
 
 ### Verify the fits
 
-`make verify` first reports the number of non-targeting controls it found.
-The reference analysis used **980 controls**. The command then compares
-the refitted results with the distributed files.
+`make check-inputs` checks for the control list and Twist order and prints
+the control count (980 in the reference analysis). After the fits exist,
+`make verify` reports their agreement with the pipeline reference files.
+Read the comparison for each screen. A missing CBE fit is reported and skipped.
 
 | Fit | Comparison |
 | --- | --- |
@@ -102,13 +112,14 @@ By default, `RGUIDES` points to
 locally, place the `yeastedit` checkout alongside `screenfit` and run
 
 ```sh
-make rguides FROM_RESULTS=1
+make rguides
 ```
 
 `scripts/rguides.R` combines candidate names from
 `../yeastedit/inst/extdata/rguide_names.txt` with the RP fit and writes
-`results/rguides_only.csv`. Use `FROM_RESULTS=1` on subsequent Make commands
-to select the local copy.
+`results/rguides_only.csv`. This command uses the reference RP fit by default. To build from tallies and
+use local inputs throughout, follow the ordered `screen` target in the
+[build manifest](https://github.com/theboocock/base_editor_manifest/blob/master/Makefile).
 
 ### Running the scripts directly
 
